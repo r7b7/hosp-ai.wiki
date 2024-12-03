@@ -1,17 +1,17 @@
 # Simple Java Application with Hosp-Ai
+
 1. Add maven dependency
-`       <repository>
-	  <id>jitpack.io</id>
-	  <url>https://jitpack.io</url>
-	</repository>
 
-        <dependency>
-	  <groupId>com.github.r7b7</groupId>
-	  <artifactId>hosp-ai</artifactId>
-	  <version>v1.0.0-alpha.1</version>
-	</dependency>
-`
+     `<dependency>
+	<groupId>com.github.r7b7</groupId>
+	<artifactId>hosp-ai</artifactId>
+	<version>v1.0.0-alpha.1</version>
+      </dependency>`
 
+     `<repository>
+			<id>jitpack.io</id>
+			<url>https://jitpack.io</url>
+		</repository>`
 
 2. Add prompt in Main class
 `public static void main( String[] args )
