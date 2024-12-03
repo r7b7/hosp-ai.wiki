@@ -14,8 +14,9 @@
 		</repository>`
 
 2. Add prompt in Main class
-`public static void main( String[] args )
-    {
+
+      `public static void main( String[] args )
+      {
 
         //Set Assistant Message (Optional) - If not set, library sets an auto message
         Message assistantMsg = new Message(Role.assistant,"You are an helpful assistant");
