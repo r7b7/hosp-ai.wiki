@@ -13,20 +13,26 @@
        <url>https://jitpack.io</url>
       </repository>
 
-2. Invoke chat completion API from a provider of your liking - We use Grok here
+2. Invoke chat completion API from a provider of your liking - We use OpenAI here
    ```bash
       public static void main( String[] args )
       {
         //Create Service Instance 
-        LLMService service = LLMServiceFactory.createService(Provider.GROQ, "<GROQ-KEY>", "mixtral-8x7b-32768");
+        ILLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-API-KEY>", "gpt-4");
 
         //Set Service instance in PromptEngine 
         PromptEngine promptEngine = new PromptEngine(service); 
 
         // Synchronous usage
-        CompletionResponse response = promptEngine.getResponse("Tell me a Goat Joke");
+        CompletionResponse response = promptEngine.getResponse("what's the stock symbol of JOBY Aviation?");
         System.out.println("Response in Main: " + response);
       }
+
+  Response
+
+        CompletionResponse[messages=[Message[role=assistant, content=The stock symbol for JOBY Aviation is "JOBY".]], 
+        metaData={provider=OpenAi, completion_tokens=12, total_tokens=39, id=chatcmpl-Aapjib0oXcXRcB6vJPi7GyzNar1s7, 
+        prompt_tokens=27, model=gpt-4-0613}, error=null]
      
 # Send Additional Params to LLM
 
@@ -49,12 +55,11 @@
       {
 
         //Set Assistant Message 
-        Message assistantMsg = new Message(Role.assistant,"You are an helpful assistant");
+        String systemMessage = "Give output in consistent format";
 
-        //Declare additional params 
-        Map<Param,Object> params = Map.of(
-            Param.temperature, 0.7,
-            Param.max_token, 1000
+       //Set params
+        Map<String,Object> params = Map.of(
+            "max_completion_tokens", 50
         );
      
         //Create Service Instance - Create for the provider of your choice
@@ -62,7 +67,7 @@
         LLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-KEY>", "gpt-4");
 
         //Set PromptEngine 
-        PromptEngine promptEngine = new PromptEngine(service, assistantMsg, params);
+        PromptEngine promptEngine = new PromptEngine(service, params, systemMessage);
 
         // Synchronous usage
         CompletionResponse response = promptEngine.getResponse("<input_query>");
@@ -77,3 +82,41 @@
       promptEngine.getResponseAsync("<input_query>")
               .thenAccept(asyncResponse -> System.out.println("Async Response: " + asyncResponse))
               .join(); 
+
+# Few shot prompts
+Few-shot prompting is a technique where a language model is given a small number of examples (few-shots) within the prompt to guide its response. It helps the model understand the task by showcasing the input-output pattern, improving its accuracy without fine-tuning.
+
+1. Import maven dependencies as shown above
+
+2. We can make use of setting a system role here.
+
+We can optionally set values for params like max_tokens or temperature but it's not needed as such for few-shot prompts. If not set, params can be set as null.
+
+Next, we can set a list of messages and corresponding role as examples;
+
+        LLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-KEY>", "gpt-4");
+
+        // Set system message
+        // Use Common System Message Templates or create your own String and pass it to PromptEngine instance.
+
+        //Set params - Optional
+        Map<String,Object> params = Map.of(
+            "max_completion_tokens", 50
+        );
+
+        //Create an instance of promptEngine
+        PromptEngine promptEngine = new PromptEngine(service, params, MessageTemplate.consistentOutputMessageTemplate);
+
+        //Set examples of type Message
+        List<Message> messages = List.of(new Message(Role.user, "what's the stock symbol of ARCHER Aviation?"),
+        new Message(Role.assistant, "{\"company\":\"Archer\", \"symbol\":\"ACHR\"}"),
+        new Message(Role.user, "what's the stock symbok of JOBY Aviation?"));
+
+        CompletionResponse response = promptEngine.getResponse(messages);
+        System.out.println("Response in Main: " + response);
+
+Response:
+         
+        CompletionResponse[messages=[Message[role=assistant, content={"company":"Palantir Technology", "symbol":"PLTR"}]], metaData= 
+        {prompt_tokens=57, model=gpt-4-0613, provider=OpenAi, completion_tokens=14, total_tokens=71, id=chatcmpl- 
+        Aar5qiUffzCXoK2ultBgMmd4qoSCI}, error=null]
