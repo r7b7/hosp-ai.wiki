@@ -1,6 +1,6 @@
 ## Add Maven Dependency
 Add jitpack and hosp-ai maven dependency
-     ```bash
+
       <dependency>
        <groupId>com.github.r7b7</groupId>
        <artifactId>hosp-ai</artifactId>
