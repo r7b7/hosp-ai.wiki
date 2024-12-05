@@ -1,7 +1,6 @@
-# Simple Java Application 
-
-1. Add jitpack and hosp-ai maven dependency
-   ```bash
+## Add Maven Dependency
+Add jitpack and hosp-ai maven dependency
+     ```bash
       <dependency>
        <groupId>com.github.r7b7</groupId>
        <artifactId>hosp-ai</artifactId>
@@ -13,110 +12,77 @@
        <url>https://jitpack.io</url>
       </repository>
 
-2. Invoke chat completion API from a provider of your liking - We use OpenAI here
-   ```bash
+
+
+## Zero-Shot Prompt 
+When no example is provided in the prompt, it is called a zero-shot prompt. In this approach, the model is given only an instruction or question without any demonstrations of the desired output format. The model relies solely on its pre-trained knowledge to generate a response.
+
+Invoke chat completion API from a provider of your liking - We use OpenAI here
+      
       public static void main( String[] args )
       {
-        //Create Service Instance 
         ILLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-API-KEY>", "gpt-4");
 
-        //Set Service instance in PromptEngine 
-        PromptEngine promptEngine = new PromptEngine(service); 
+        PromptEngine promptEngine = new PromptEngine(service);
+        CompletionResponse response1 = promptEngine.sendQuery("what's the stock symbol of Palantir technology?");
 
-        // Synchronous usage
-        CompletionResponse response = promptEngine.getResponse("what's the stock symbol of JOBY Aviation?");
-        System.out.println("Response in Main: " + response);
+        System.out.println("Response from  promptEngine: " + response1);
       }
 
   Response
 
-        CompletionResponse[messages=[Message[role=assistant, content=The stock symbol for JOBY Aviation is "JOBY".]], 
-        metaData={provider=OpenAi, completion_tokens=12, total_tokens=39, id=chatcmpl-Aapjib0oXcXRcB6vJPi7GyzNar1s7, 
-        prompt_tokens=27, model=gpt-4-0613}, error=null]
+        Response from  promptEngine: CompletionResponse[messages=[Message[role=assistant, content=The stock symbol for Palantir Technologies 
+        is PLTR.]], metaData={total_tokens=30, id=chatcmpl-Ab9i1eXMZp6wffPGQVK56h83wfH8Y, prompt_tokens=18, model=gpt-4-0613, provider=OpenAi, 
+        completion_tokens=12}, error=null]
      
-# Send Additional Params to LLM
+## Few-Shot Prompt 
+Few-Shot Prompt involves providing the model with a few examples (typically 2 to 5) of a task to help it understand how to generate the desired output.
 
-1. Add jitpack and hosp-ai maven dependency
-   ```bash
-      <dependency>
-       <groupId>com.github.r7b7</groupId>
-       <artifactId>hosp-ai</artifactId>
-       <version>v1.0.0-alpha.1</version>
-      </dependency>
+Invoke chat completion API by passing additional params (optional) and a system message (optional) along with a few examples.
 
-      <repository>
-       <id>jitpack.io</id>
-       <url>https://jitpack.io</url>
-      </repository>
+        public static void main( String[] args )
+        {
+         ILLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-API-KEY>", "gpt-4");
 
-2. Invoke chat completion API by passing additional params
-   ```bash
-      public static void main( String[] args )
-      {
+         PromptBuilder builder = new PromptBuilder()
+                .addMessage(new Message(Role.system, "Give output in consistent format"))
+                .addMessage(new Message(Role.user, "what's the stock symbol of ARCHER Aviation?"))
+                .addMessage(new Message(Role.assistant, "{\"company\":\"Archer\", \"symbol\":\"ACHR\"}"))
+                .addMessage(new Message(Role.user, "what's the stock symbol of Palantir technology?"))
+                .addParam("temperature", 0.7)
+                .addParam("max_tokens", 150);
+         PromptEngine engine = builder.build(service);
+         CompletionResponse response = engine.sendQuery();
+         System.out.println("Response from  engine: " + response);
+        }
 
-        //Set Assistant Message 
-        String systemMessage = "Give output in consistent format";
+Response
 
-       //Set params
-        Map<String,Object> params = Map.of(
-            "max_completion_tokens", 50
-        );
-     
-        //Create Service Instance - Create for the provider of your choice
+        Response from  engine: CompletionResponse[messages=[Message[role=assistant, content={"company":"Palantir Technology", 
+        "symbol":"PLTR"}]], metaData={total_tokens=71, id=chatcmpl-Ab9i0RltCR3C8PHzZyOmRphQdMcGz, prompt_tokens=57, model=gpt-4-0613, 
+        provider=OpenAi, completion_tokens=14}, error=null]
 
-        LLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-KEY>", "gpt-4");
-
-        //Set PromptEngine 
-        PromptEngine promptEngine = new PromptEngine(service, params, systemMessage);
-
-        // Synchronous usage
-        CompletionResponse response = promptEngine.getResponse("<input_query>");
-        System.out.println("Response in Main: " + response);
-    }
-
-# Asynchronous Response from LLM
+## Asynchronous Response from LLM
 
 1. Follow any of the above examples
-2. Update synchronous call to promptEngine with an Asynchronous call
+2. Update synchronous call with an Asynchronous call
    ```bash
-      promptEngine.getResponseAsync("<input_query>")
+      promptEngine.sendQueryAsync("<input_query>")
               .thenAccept(asyncResponse -> System.out.println("Async Response: " + asyncResponse))
               .join(); 
 
-# Few shot prompts
-Few-shot prompting is a technique where a language model is given a small number of examples (few-shots) within the prompt to guide its response. It helps the model understand the task by showcasing the input-output pattern, improving its accuracy without fine-tuning.
+      //Prompt Builder as Input
+      PromptEngine engine = builder.build(service);
+      engine.sendQuery()
+            .thenAccept(asyncResponse -> System.out.println("Async Response: " + asyncResponse))
+            .join(); 
 
-1. Import maven dependencies as shown above
+## Update Model OR Provider
+Update the values of model, apiKey (where applicable, for example, Ollama doesn't need an API key) and Provider.
 
-2. We can make use of setting a system role here.
+For example, to move from Ollama to OpenAI, change this line
 
-We can optionally set values for params like max_tokens or temperature but it's not needed as such for few-shot prompts. If not set, params can be set as null.
+     ILLMService service = LLMServiceFactory.createService(Provider.OLLAMA,"gemma2");
+to
 
-Next, we can set a list of messages and corresponding role as examples;
-
-        LLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPENAI-KEY>", "gpt-4");
-
-        // Set system message
-        // Use Common System Message Templates or create your own String and pass it to PromptEngine instance.
-
-        //Set params - Optional
-        Map<String,Object> params = Map.of(
-            "max_completion_tokens", 50
-        );
-
-        //Create an instance of promptEngine
-        PromptEngine promptEngine = new PromptEngine(service, params, MessageTemplate.consistentOutputMessageTemplate);
-
-        //Set examples of type Message
-        List<Message> messages = List.of(new Message(Role.user, "what's the stock symbol of ARCHER Aviation?"),
-        new Message(Role.assistant, "{\"company\":\"Archer\", \"symbol\":\"ACHR\"}"),
-        new Message(Role.user, "what's the stock symbok of JOBY Aviation?"));
-
-        CompletionResponse response = promptEngine.getResponse(messages);
-        System.out.println("Response in Main: " + response);
-
-Response:
-         
-        CompletionResponse[messages=[Message[role=assistant, content={"company":"Palantir Technology", "symbol":"PLTR"}]], metaData= 
-        {prompt_tokens=57, model=gpt-4-0613, provider=OpenAi, completion_tokens=14, total_tokens=71, id=chatcmpl- 
-        Aar5qiUffzCXoK2ultBgMmd4qoSCI}, error=null]
+     LLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPEN-AI-KEY>", "gpt-4");
