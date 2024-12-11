@@ -86,3 +86,53 @@ For example, to move from Ollama to OpenAI, change this line
 to
 
      LLMService service = LLMServiceFactory.createService(Provider.OPENAI, "<OPEN-AI-KEY>", "gpt-4");
+
+## Tool Support
+To add tools to a chat completion API, add the tool name, description and parameters to ToolFunction class.
+
+    ToolFunction function = new ToolFunction("get_current_weather",
+                "Get the current weather in a given location in fahrenheit",
+                parameters);
+
+Next, pass the tool to PromptBuilder along with query and other parameters (if any).
+
+    PromptEngine engine = new PromptBuilder()
+                .addMessage(new Message(Role.user, "What's the weather in Chicago today?"))
+                .addTool(function)
+                .addToolChoice("auto")
+                .build(service);
+
+If, the following parameters were passed in the tools field,
+
+     private static Map<String, Object> getParameters() {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("type", "object");
+
+        Map<String, Object> location = new HashMap<>();
+        location.put("type", "string");
+        location.put("description", "The city and state");
+
+        Map<String, Object> unit = new HashMap<>();
+        unit.put("type", "string");
+        unit.put("enum", List.of("celsius", "fahrenheit"));
+
+        parameters.put("properties", Map.of("location",location,"unit", unit));
+        parameters.put("required", List.of("location", "unit"));
+        return parameters;
+    }
+
+We would get a similar response from the LLM,
+
+1. Groq
+
+    CompletionResponse[messages=[Message[role=assistant, content=null, toolCalls=[{id=call_8ed1, type=function, function= 
+    {name=get_current_weather, arguments={"location":"Chicago","unit":"fahrenheit"}}}]]], metaData={completion_tokens=51, provider=Groq, 
+    model=llama3-70b-8192, prompt_tokens=947, id=chatcmpl-f0895dda-d0de-4b34-a109-d4cbd07ef397, total_tokens=998}, error=null]
+
+2. Ollama
+
+    CompletionResponse[messages=[Message[role=assistant, content=, toolCalls=[{function={name=get_current_weather, arguments=. 
+    {location=Chicago, IL, unit=fahrenheit}}}]]], metaData={provider=Ollama, model=mistral, eval_duration=2309000000, 
+    total_duration=6780714000}, error=null]
+
+     
