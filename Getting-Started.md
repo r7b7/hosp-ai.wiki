@@ -73,7 +73,7 @@ Response
 
       //Prompt Builder as Input
       PromptEngine engine = builder.build(service);
-      engine.sendQuery()
+      engine.sendQueryAsync()
             .thenAccept(asyncResponse -> System.out.println("Async Response: " + asyncResponse))
             .join(); 
 
