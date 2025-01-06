@@ -137,6 +137,8 @@ We would get a similar response from the LLMs,
 
 ## Add Image in Chat Completion API
 
+### OpenAI Sample Code
+
     ILLMService service = LLMServiceFactory.createService(Provider.OPENAI,"<API_KEY>", "gpt-4o");
         //sample content array
         List<Map<String, Object>> content = new ArrayList<>();
@@ -153,11 +155,61 @@ We would get a similar response from the LLMs,
     CompletionResponse response = engine.sendQuery();
     System.out.println(response);
 
-We will get a similar response in this case:
+Response from OPENAI:
 
     CompletionResponse[messages=[Message[role=assistant, content=The image shows a wooden boardwalk path through a grassy field. The sky above 
     is blue with a few clouds. There are trees and shrubs in the background. The scene conveys a peaceful, natural setting., toolCalls=null]], 
     metaData={prompt_tokens=1150, id=chatcmpl-AmlNEteMqqyeOU6tuE4AqKQjh42ZT, total_tokens=1192, completion_tokens=42, provider=OpenAi, 
     model=gpt-4o-2024-08-06}, error=null]
 
+### Groq Sample Code
+
+Please note - Not all models available on Groq support image inputs. Refer Groq documentation to find out the supported models. We use "llama-3.2-11b-vision-preview" in this example.
+
+From the above sample code, update the params passed to LLMServiceFactory and run the code.
+
+    ILLMService service = LLMServiceFactory.createService(Provider.GROQ, "<API_KEY>", "llama-3.2-11b-vision-preview");
+
+Response from Groq:
+   
+    CompletionResponse[messages=[Message[role=assistant, content=Based on the image, what appears to be in the image is a wooden boardwalk 
+    that runs through a field of tall grass., toolCalls=null]], metaData={prompt_tokens=17, model=llama-3.2-11b-vision-preview, provider=Groq, 
+    completion_tokens=27, total_tokens=44, id=chatcmpl-2e99d2e0-e8ee-496c-8a34-b25ea84bf047}, error=null]
+
      
+### Anthropic Sample Code
+
+Unlike Groq and OpenAI, Claude model doesn't support image url as input(not yet that is). To pass an image as input, we would need to convert the image to base64 source type.
+
+To add "content" of type array instead of a string, we can use code similar to the one shown below:
+
+     List<Map<String, Object>> content = new ArrayList<>();
+     Map<String, Object> item1 = new HashMap<>();
+     item1.put("type", "text");
+     item1.put("text", "What's in this image?");
+     Map<String, Object> item2 = new HashMap<>();
+     item2.put("type", "image");
+     item2.put("source", Map.of("type","base64","media_type","image/jpeg","data",imageToBase64Alt()));
+     content.add(item1);
+     content.add(item2);
+
+where,"imageToBase64Alt" is the method that reads input file and converts to base64
+
+      public static String imageToBase64Alt() throws IOException {
+        byte[] imageBytes = Files.readAllBytes(Path.of("<path-to-image>"));
+        return Base64.getEncoder().encodeToString(imageBytes);
+      }
+
+Pass the right params to LLMServiceFactory class. Rest of the code remains the same as the above OpenAI sample code.
+
+     ILLMService service = LLMServiceFactory.createService(Provider.ANTHROPIC,"<API_KEY>", "claude-3-5-sonnet-20241022");
+
+_NB: Image used here is that of two robot toys in front of a computer._
+
+Response from Claude:
+
+     CompletionResponse[messages=[Message[role=assistant, content=This image shows two toy figurines on what appears to be a desk or table 
+     surface. One is an R2-D2 style droid from Star Wars, and the other appears to be a playful robot or character figure with a more 
+     whimsical design, featuring extended arms and a colorful appearance. There's a blurred computer or screen display visible in the 
+     background, creating a nice depth of field in the photograph., toolCalls=null]], metaData={model=claude-3-5-sonnet-20241022, 
+     id=msg_012pLAsa8dXJegkXZ1aCKMp5, provider=Anthropic, output_tokens=92, input_tokens=384}, error=null]
