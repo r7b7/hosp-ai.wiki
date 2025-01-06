@@ -151,7 +151,7 @@ We would get a similar response from the LLMs,
         boardwalk.jpg/2560px-Gfp-wisconsin-madison-the-nature-boardwalk.jpg"));
         content.add(item1);
         content.add(item2);
-    PromptEngine engine = new PromptBuilder().addMessage(new Message(Role.user, content))
+    PromptEngine engine = new PromptBuilder().addMessage(new Message(Role.user, content)).build(service);
     CompletionResponse response = engine.sendQuery();
     System.out.println(response);
 
@@ -213,3 +213,26 @@ Response from Claude:
      whimsical design, featuring extended arms and a colorful appearance. There's a blurred computer or screen display visible in the 
      background, creating a nice depth of field in the photograph., toolCalls=null]], metaData={model=claude-3-5-sonnet-20241022, 
      id=msg_012pLAsa8dXJegkXZ1aCKMp5, provider=Anthropic, output_tokens=92, input_tokens=384}, error=null]
+
+### Ollama Response
+
+Ollama has a slightly simple structure to pass image in chat completion API request body, hence, we will need to tweak the input a little.
+
+Since not all the models on Ollama support image as input, we need to pick one that supports this functionality. In the sample code given below, we use [moondream](https://ollama.com/library/moondream)
+
+First, we would need to convert the images to base64 type and add them to an ArrayList as Ollama expects an array of base64 strings
+
+    List<String> images = new ArrayList<>();
+    images.add(imageToBase64Alt());
+
+Next, we pass this array to Message class as shown below,
+
+    PromptEngine engine = new PromptBuilder().addMessage(new Message(Role.user, "What's in the image", images)).build(service);
+
+Response from Ollama:
+
+    CompletionResponse[messages=[Message[role=assistant, content=
+    The image features a desk with two toy robots positioned on it. One of the robots is holding a cup, while the other robot has its arms 
+    outstretched as if waving or greeting someone. The scene appears to be set up for a photo session, capturing the playful interaction 
+    between these two toys., toolCalls=null]], metaData={total_duration=8717397083, eval_duration=1193000000, model=moondream, 
+    provider=Ollama}, error=null]
