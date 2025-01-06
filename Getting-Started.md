@@ -121,7 +121,7 @@ If, the following parameters were passed in the tools field,
         return parameters;
     }
 
-We would get a similar response from the LLM,
+We would get a similar response from the LLMs,
 
 1. Groq
 
@@ -134,5 +134,30 @@ We would get a similar response from the LLM,
     CompletionResponse[messages=[Message[role=assistant, content=, toolCalls=[{function={name=get_current_weather, arguments=. 
     {location=Chicago, IL, unit=fahrenheit}}}]]], metaData={provider=Ollama, model=mistral, eval_duration=2309000000, 
     total_duration=6780714000}, error=null]
+
+## Add Image in Chat Completion API
+
+    ILLMService service = LLMServiceFactory.createService(Provider.OPENAI,"<API_KEY>", "gpt-4o");
+        //sample content array
+        List<Map<String, Object>> content = new ArrayList<>();
+        Map<String, Object> item1 = new HashMap<>();
+        item1.put("type", "text");
+        item1.put("text", "What's in this image?");
+        Map<String, Object> item2 = new HashMap<>();
+        item2.put("type", "image_url");
+        item2.put("image_url", Map.of("url","https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Gfp-wisconsin-madison-the-nature- 
+        boardwalk.jpg/2560px-Gfp-wisconsin-madison-the-nature-boardwalk.jpg"));
+        content.add(item1);
+        content.add(item2);
+    PromptEngine engine = new PromptBuilder().addMessage(new Message(Role.user, content))
+    CompletionResponse response = engine.sendQuery();
+    System.out.println(response);
+
+We will get a similar response in this case:
+
+    CompletionResponse[messages=[Message[role=assistant, content=The image shows a wooden boardwalk path through a grassy field. The sky above 
+    is blue with a few clouds. There are trees and shrubs in the background. The scene conveys a peaceful, natural setting., toolCalls=null]], 
+    metaData={prompt_tokens=1150, id=chatcmpl-AmlNEteMqqyeOU6tuE4AqKQjh42ZT, total_tokens=1192, completion_tokens=42, provider=OpenAi, 
+    model=gpt-4o-2024-08-06}, error=null]
 
      
